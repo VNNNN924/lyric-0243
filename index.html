@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>0243 自訂詞庫填詞工具</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --num-badge: #f59e0b;
+      --tag-bg: #0f2942;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+    }
+    @media (max-width: 820px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h2 {
+      font-size: 1.05rem;
+      margin: 0;
+    }
+    .search-box {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1.1rem;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: #0b1120;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .pill {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .pill:hover {
+      background: var(--tag-bg);
+      border-color: var(--accent);
+    }
+    .mode-indicator {
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: #0b1120;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+    .result-item {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.12s, transform 0.08s;
+    }
+    .result-item:hover {
+      border-color: var(--accent);
+    }
+    .result-main {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    .num-fallback {
+      color: var(--num-badge);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 0 2px;
+    }
+    .result-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .badge {
+      background: var(--tag-bg);
+      color: var(--accent);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: ui-monospace, monospace;
+    }
+    textarea {
+      width: 100%;
+      height: 360px;
+      background: #0b1120;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, "PingFang HK", monospace;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: var(--accent);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #0b1120;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.secondary:hover {
+      border-color: var(--accent);
+    }
+    .help-text {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: #0b1120;
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--success);
+      color: #052e16;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h1>
+      <span>0243 填詞查詢器</span>
+      <span id="entryCount" style="font-size:0.82rem;color:var(--muted);font-weight:normal;"></span>
+    </h1>
+
+    <input
+      type="text"
+      id="searchInput"
+      class="search-box"
+      placeholder="輸入數字，例如：0243042、3/33404 或 433 an/ang/am"
+      autofocus
+    />
+
+    <div class="quick-pills">
+      <span>快速測試：</span>
+      <span class="pill" onclick="setQuery('0243042')">0243042</span>
+      <span class="pill" onclick="setQuery('0243')">0243</span>
+      <span class="pill" onclick="setQuery('3/33404')">3/33404</span>
+      <span class="pill" onclick="setQuery('433 an/ang/am')">433 an/ang/am</span>
+      <span class="pill" onclick="setQuery('33/34/04 ing')">33/34/04 ing</span>
+    </div>
+
+    <div id="modeIndicator" class="mode-indicator">
+      輸入聲調數字即時比對（撳任何一項結果可自動複製）。
+    </div>
+
+    <div id="resultsList" class="results-list"></div>
+  </div>
+
+  <div class="card">
+    <h2>自訂詞庫（即時生效・自動儲存）</h2>
+
+    <div class="help-text">
+      <strong>格式：</strong><code>斜杠詞組 | 對應聲調 | 每組韻腳(可選)</code><br/>
+      • <strong>排序邏輯：</strong>無數字選項排最前（詞組越少越前）；有數字選項排其後（數字數量越少越前，數字數量相同則詞組越少越前）。<br/>
+      • <strong>逐組韻腳：</strong>按 <code>/</code> 逐格填寫，例如 <code>信仰/路徑 | 44/24 | oeng(仰)/ing(徑)</code>；多韻腳可用 <code>,</code> 或 <code>/</code> 篩選。
+    </div>
+
+    <textarea id="dbEditor" spellcheck="false"></textarea>
+
+    <div class="btn-row">
+      <button onclick="saveDb()">儲存詞庫</button>
+      <button class="secondary" onclick="exportDb()">匯出 .txt 備份</button>
+      <button class="secondary" onclick="document.getElementById('fileInput').click()">匯入 .txt</button>
+      <button class="secondary" onclick="resetDefaultDb()">重設範例詞庫</button>
+      <input type="file" id="fileInput" accept=".txt" style="display:none" onchange="importDb(event)" />
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast">已複製！</div>
+
+<script>
+const STORAGE_KEY = "custom_0243_lyric_db_v2";
+
+const DEFAULT_DB = `# 範例詞庫（格式：詞組 | 聲調 | 逐組韻腳）
+無/懼怕/波濤/試煉 | 0/24/30/42 | mou/paau/tou/lin
+信仰/路徑 | 44/24 | oeng(仰)/ing(徑)
+神/是/摯真 | 0243 | san/si/zan
+今天/天氣/晴朗 | 33/34/04 | tin/hei/long
+他/不知道/詳細 | 3/334/04 | taa/dou/sai
+獻/初心/不/變更 | 4/33/3/30 | hin/sam/bat/gang
+是/祢/牽/我/共行 | 2/4/3/3/43 | si/nei/hin/ngo/hang
+上帝/話語/是/我/前路/明燈 | 0/30/2/3/34/43 | dai/jyu/si/ngo/lou/dang
+現/我/勇敢/力行 | 4/3/34/43 | jin/ngo/gam/hang
+星光/閃爍/無聲 | 33/34/04 | gwong/soek/sing
+清風/吹過/心境 | 33/34/04 | fung/gwo/zing
+`;
+
+let parsedEntries = [];
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1400);
+}
+
+function cleanRhymeToken(raw) {
+  if (!raw) return "";
+  return raw
+    .replace(/\([^)]*\)/g, "")
+    .replace(/（[^）]*）/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+function parseRhymeFilters(rawRhymePart) {
+  if (!rawRhymePart) return [];
+  return rawRhymePart
+    .split(/[/,、]+/)
+    .map(r => cleanRhymeToken(r))
+    .filter(Boolean);
+}
+
+function parseDatabase(rawText) {
+  const lines = rawText.split(/\r?\n/);
+  const list = [];
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+
+    const parts = line.split("|").map(s => s.trim());
+    if (parts.length < 2) continue;
+
+    const wordRaw = parts[0];
+    const toneRaw = parts[1].replace(/\//g, "");
+    const rhymePartRaw = parts[2] || "";
+
+    const rawRhymes = rhymePartRaw
+      ? rhymePartRaw.split("/").map(r => cleanRhymeToken(r))
+      : [];
+
+    const units = wordRaw.split("/").map(u => u.trim()).filter(Boolean);
+    const totalChars = units.reduce((acc, u) => acc + Array.from(u).length, 0);
+
+    if (totalChars !== toneRaw.length) continue;
+
+    let cursor = 0;
+    const unitObjs = units.map((u, idx) => {
+      const len = Array.from(u).length;
+      const uTone = toneRaw.slice(cursor, cursor + len);
+      cursor += len;
+      return {
+        word: u,
+        tone: uTone,
+        len,
+        rhyme: rawRhymes[idx] || ""
+      };
+    });
+
+    list.push({
+      rawWord: wordRaw,
+      fullTone: toneRaw,
+      units: unitObjs
+    });
+  }
+  return list;
+}
+
+function loadDb() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  const content = saved !== null ? saved : DEFAULT_DB;
+  document.getElementById("dbEditor").value = content;
+  parsedEntries = parseDatabase(content);
+  document.getElementById("entryCount").textContent = `詞庫共 ${parsedEntries.length} 條`;
+  runSearch();
+}
+
+function saveDb() {
+  const content = document.getElementById("dbEditor").value;
+  localStorage.setItem(STORAGE_KEY, content);
+  parsedEntries = parseDatabase(content);
+  document.getElementById("entryCount").textContent = `詞庫共 ${parsedEntries.length} 條`;
+  runSearch();
+  showToast("詞庫已儲存並更新！");
+}
+
+function resetDefaultDb() {
+  if (!confirm("確定要重設為預設範例詞庫嗎？")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  loadDb();
+  showToast("已重設為範例詞庫");
+}
+
+function exportDb() {
+  const content = document.getElementById("dbEditor").value;
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "0243詞庫備份.txt";
+  a.click();
+}
+
+function importDb(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById("dbEditor").value = e.target.result;
+    saveDb();
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
+function setQuery(q) {
+  const input = document.getElementById("searchInput");
+  input.value = q;
+  input.focus();
+  runSearch();
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text);
+  showToast(`已複製：${text}`);
+}
+
+function matchEntryFromUnit(entry, startUnit, qSlots, rhymeFilters) {
+  let uIdx = startUnit;
+  let totalUnitsCount = 0;
+  let hitUnitsCount = 0;
+  let fallbackDigitCount = 0; // 退回成數字嘅個別數字總數
+
+  const slotHtmlList = [];
+  const slotPlainList = [];
+  const matchedUnitTones = [];
+
+  let lastUnitObj = null;
+  let lastUnitIsText = false;
+
+  for (const slotDigits of qSlots) {
+    let accLen = 0;
+    let cursor = 0;
+    let unitHtmlParts = [];
+    let unitPlainParts = [];
+
+    while (uIdx < entry.units.length && accLen < slotDigits.length) {
+      const u = entry.units[uIdx];
+      if (accLen + u.len > slotDigits.length) {
+        return null;
+      }
+
+      const subQ = slotDigits.slice(cursor, cursor + u.len);
+      cursor += u.len;
+      accLen += u.len;
+      uIdx++;
+      totalUnitsCount++;
+      matchedUnitTones.push(u.tone);
+      lastUnitObj = u;
+
+      if (u.tone === subQ) {
+        hitUnitsCount++;
+        unitHtmlParts.push(u.word);
+        unitPlainParts.push(u.word);
+        lastUnitIsText = true;
+      } else {
+        fallbackDigitCount += Array.from(subQ).length;
+        unitHtmlParts.push(`<span class="num-fallback">${subQ}</span>`);
+        unitPlainParts.push(subQ);
+        lastUnitIsText = false;
+      }
+    }
+
+    if (accLen !== slotDigits.length) {
+      return null;
+    }
+
+    slotHtmlList.push(unitHtmlParts.join(""));
+    slotPlainList.push(unitPlainParts.join(""));
+  }
+
+  if (hitUnitsCount === 0) return null;
+
+  const tailRhyme = lastUnitObj ? lastUnitObj.rhyme : "";
+
+  if (rhymeFilters.length > 0) {
+    if (!lastUnitIsText) return null;
+    if (!tailRhyme) return null;
+
+    const unitRhymeList = tailRhyme.split(/[,、]+/).map(r => r.trim()).filter(Boolean);
+    const isMatch = rhymeFilters.some(filterItem =>
+      unitRhymeList.some(uRhyme => uRhyme.includes(filterItem))
+    );
+    if (!isMatch) return null;
+  }
+
+  return {
+    html: slotHtmlList.join("/"),
+    plain: slotPlainList.join("/"),
+    source: entry.rawWord,
+    tone: matchedUnitTones.join(""),
+    tailRhyme,
+    unitCount: totalUnitsCount,
+    fallbackDigitCount,
+    hasFallback: fallbackDigitCount > 0
+  };
+}
+
+function compareResults(a, b) {
+  // 1. 先顯示冇數字嘅選項（hasFallback === false 排前）
+  if (a.hasFallback !== b.hasFallback) {
+    return a.hasFallback ? 1 : -1;
+  }
+
+  // 2. 如果兩者都冇數字：詞組數量越少越放前面
+  if (!a.hasFallback && !b.hasFallback) {
+    if (a.unitCount !== b.unitCount) {
+      return a.unitCount - b.unitCount;
+    }
+    return a.plain.localeCompare(b.plain, "zh-HK");
+  }
+
+  // 3. 如果兩者都有數字：
+  //    a) 數字數量越少越放得高
+  if (a.fallbackDigitCount !== b.fallbackDigitCount) {
+    return a.fallbackDigitCount - b.fallbackDigitCount;
+  }
+  //    b) 數字數量一樣，按詞組數量由少到多排序
+  if (a.unitCount !== b.unitCount) {
+    return a.unitCount - b.unitCount;
+  }
+  return a.plain.localeCompare(b.plain, "zh-HK");
+}
+
+function runSearch() {
+  const rawQuery = document.getElementById("searchInput").value.trim();
+  const resultsEl = document.getElementById("resultsList");
+  const modeEl = document.getElementById("modeIndicator");
+  resultsEl.innerHTML = "";
+
+  if (!rawQuery) {
+    modeEl.innerHTML = "輸入聲調數字即時比對（撳任何一項結果可自動複製）。";
+    return;
+  }
+
+  const tokens = rawQuery.split(/\s+/);
+  const pattern = tokens[0];
+  const rhymeFilters = parseRhymeFilters(tokens.slice(1).join(" "));
+
+  const rawSlots = pattern.split("/");
+  if (rawSlots.some(s => s.replace(/[^0-9]/g, "").length === 0)) {
+    modeEl.innerHTML = "請輸入完整數字格式（例如 <code>3/33404</code> 或 <code>433 an/ang/am</code>）。";
+    return;
+  }
+  const qSlots = rawSlots.map(s => s.replace(/[^0-9]/g, ""));
+  const hasSlash = qSlots.length > 1;
+
+  modeEl.innerHTML = `${
+    hasSlash
+      ? "<strong>混合分格模式：</strong>有 <code>/</code> 鎖定詞界，無 <code>/</code> 可跨詞合併"
+      : "<strong>連續自由模式：</strong>無視斜杠分格，詞內一音唔啱成個詞保留數字"
+  }${rhymeFilters.length > 0 ? ` ｜ 尾詞韻腳（任一）：<code>${rhymeFilters.join(" / ")}</code>` : ""}`;
+
+  const matches = [];
+
+  for (const entry of parsedEntries) {
+    for (let start = 0; start < entry.units.length; start++) {
+      const res = matchEntryFromUnit(entry, start, qSlots, rhymeFilters);
+      if (res && !matches.some(m => m.plain === res.plain && m.source === res.source)) {
+        matches.push(res);
+      }
+    }
+  }
+
+  matches.sort(compareResults);
+
+  if (matches.length === 0) {
+    resultsEl.innerHTML = `<div style="color:var(--muted);padding:12px;">暫時搵唔到符合條件嘅詞彙，可以喺右邊詞庫新增或補充韻腳！</div>`;
+    return;
+  }
+
+  for (const m of matches) {
+    const div = document.createElement("div");
+    div.className = "result-item";
+    div.onclick = () => copyText(m.plain);
+    div.innerHTML = `
+      <div class="result-main">${m.html}</div>
+      <div class="result-meta">
+        ${m.tailRhyme ? `<span class="badge">尾韻：${m.tailRhyme}</span>` : ""}
+        <span>${m.unitCount}組詞</span>
+        <span>原詞：${m.source} (${m.tone})</span>
+      </div>
+    `;
+    resultsEl.appendChild(div);
+  }
+}
+
+document.getElementById("searchInput").addEventListener("input", runSearch);
+document.getElementById("dbEditor").addEventListener("input", () => {
+  parsedEntries = parseDatabase(document.getElementById("dbEditor").value);
+  document.getElementById("entryCount").textContent = `詞庫共 ${parsedEntries.length} 條（未儲存）`;
+  runSearch();
+});
+
+loadDb();
+</script>
+</body>
+</html>
